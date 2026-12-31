@@ -1,0 +1,8 @@
+package-lock.json
+assets/
+licenses/
+.cache/
+dist/
+offline/
+docs/
+README.md

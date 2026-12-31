@@ -1,0 +1,30 @@
+{
+  "name": "inou-mahjong",
+  "version": "0.1.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node scripts/test.cjs",
+    "test:stress": "node scripts/stress.cjs",
+    "test:ui": "npm run build && node tests/e2e/book.test.cjs && node tests/e2e/play.test.cjs && node tests/e2e/finish.test.cjs",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@kobalab/majiang-ai": "1.3.0",
+    "@kobalab/majiang-core": "1.4.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}

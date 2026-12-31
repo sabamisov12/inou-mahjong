@@ -1,0 +1,150 @@
+// スマートフォンとPCの画面幅で異能の予約や解除、打牌を確認する。
+const { chromium } = require('playwright-core'),
+  fs = require('fs'),
+  assert = require('node:assert/strict')
+;(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
+    chromiumSandbox: process.env.CHROMIUM_SANDBOX !== '0',
+  })
+  try {
+    for (const width of [390, 1280]) {
+      const q = await browser.newPage({ viewport: { width, height: 850 }, hasTouch: true })
+      // 実行環境や再読み込みによらず同じ初局を再現する。
+      await q.addInitScript(() => {
+        let seed = 18320
+        Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32
+      })
+      q.on('pageerror', (e) => {
+        console.error(e)
+        process.exitCode = 1
+      })
+      q.setDefaultTimeout(15000)
+      const root = 'https://example.invalid/inou-mahjong/'
+      const files = ['index.html', 'game.js', 'style.css', 'notices.txt']
+      await q.route('**/*', (route) => {
+        const url = route.request().url()
+        const file = files.find((name) => root + name === url)
+        if (!file) throw Error('Unexpected request ' + url)
+        return route.fulfill({ path: 'dist/' + file })
+      })
+      const setup = async () => {
+        await q.goto('about:blank')
+        await q.goto(root + 'index.html')
+        assert.match(await q.innerText('.autoDraw'), /ON/)
+        assert.equal(await q.locator('.chooseSlot').count(), 1)
+        assert(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      }
+      await setup()
+      await q.tap('#help')
+      assert.equal(await q.locator('#book a').getAttribute('href'), 'notices.txt')
+      assert.equal(
+        await q.evaluate(() => fetch('notices.txt').then((r) => r.text())),
+        fs.readFileSync('dist/notices.txt', 'utf8'),
+      )
+      await q.tap('#closeBook')
+      assert.match(await q.innerText('.cpuNotice'), /ON/)
+      await q.tap('.cpuNotice')
+      assert.match(await q.innerText('.cpuNotice'), /OFF/)
+      await q.tap('.setup')
+      await q.tap('#randomCPU')
+      const values = () =>
+        q.locator('.config select').evaluateAll((all) => all.map((x) => Number(x.value)))
+      assert.deepEqual(await values(), Array(9).fill(-1))
+      await q.tap('#resetCPU')
+      assert.deepEqual(await values(), [1, 0, -2, 1, 1, -2, 1, 2, -2])
+      await q.tap('#randomCPU')
+      await q.tap('#cancel')
+      await q.tap('.setup')
+      assert.deepEqual(await values(), [1, 0, -2, 1, 1, -2, 1, 2, -2])
+      await q.tap('#randomCPU')
+      await q.tap('#save')
+      await setup()
+      assert.match(await q.innerText('.rivals'), /打ち方は抽選/)
+      await q.tap('.setup')
+      assert.deepEqual(await values(), Array(9).fill(-1))
+      await q.locator('select[name=level]').first().selectOption('2')
+      await q.locator('select[name=style]').nth(1).selectOption('0')
+      const select = q.locator('select[name=ability]')
+      for (let i = 0; i < 3; i++) await select.nth(i).selectOption(String(5 + i))
+      await q.tap('#save')
+      await q.tap('.chooseSlot')
+      await q.tap('[data-skill="3"]')
+      assert.match(await q.innerText('#status'), /月読/)
+      await q.tap('#status button')
+      await q.waitForSelector('.s0 .draw:enabled')
+      assert.doesNotMatch(await q.innerText('.rivals'), /undefined|抽選/)
+      assert.match(await q.innerText('.rivals span:first-child'), /上級/)
+      assert.match(await q.innerText('.rivals span:nth-child(2)'), /速攻型/)
+      assert.equal(await q.locator('.take').count(), 0)
+      assert.equal(await q.locator('.power').count(), 1)
+      await q.tap('.p3')
+      assert.equal(await q.locator('.p3.booked').count(), 1)
+      await q.tap('.pauseNext')
+      assert.equal(await q.locator('.booked').count(), 0)
+      await q.tap('.s0 .draw:enabled')
+      await q.tap('.s0 .draw:enabled')
+      for (let i = 0; i < 120 && !(await q.locator('.take').count()); i++) {
+        const skip = q.locator('.commands button:has-text("パス")')
+        if (await skip.count()) await skip.tap()
+        await q.waitForTimeout(75)
+      }
+      await q.waitForSelector('.take')
+      assert.equal(await q.locator('.power').count(), 1)
+      await q.tap('.p3')
+      await q.tap('dialog[open] .gold')
+      await q.waitForSelector('.s0 .draw:enabled')
+      assert.equal(await q.locator('#effects[open]').count(), 0)
+      await q.tap('#history')
+      assert.match(await q.innerText('#effects'), /月読|明鏡止水|停滞結界/)
+      await q.tap('#effects button')
+      await setup()
+      assert.match(await q.innerText('.cpuNotice'), /OFF/)
+      await q.tap('.cpuNotice')
+      assert.match(await q.innerText('.cpuNotice'), /ON/)
+      await q.tap('.autoDraw')
+      await q.tap('#status button')
+      await q.tap('[data-skill="5"]')
+      await q.tap('#status button')
+      await q.waitForSelector('.take')
+      await q.tap('.p5')
+      await q.tap('dialog[open] .gold')
+      await q.waitForSelector('.s0 .draw:enabled')
+      assert.match(await q.innerText('#powers .heading'), /残り4巡/)
+      await q.tap('#history')
+      assert.match(await q.innerText('#effects'), /字牌招来|三龍降臨/)
+      await q.reload()
+      await q.getByRole('button', { name: '三麻', exact: true }).tap()
+      assert.equal(await q.locator('.seat').count(), 3)
+      assert.match(await q.textContent('.n3'), /35,000/)
+      assert.equal(await q.locator('.s0 .cards em[class^="face-m"]:not(.face-m1,.face-m9)').count(), 0)
+      await q.tap('.setup')
+      await q.tap('#randomCPU')
+      assert.deepEqual(await values(), Array(6).fill(-1))
+      await q.tap('#save')
+      await q.getByRole('button', { name: '四麻', exact: true }).tap()
+      assert.equal(await q.locator('.seat').count(), 4)
+      assert.match(await q.innerText('.rivals'), /上級/)
+      await q.getByRole('button', { name: '三麻', exact: true }).tap()
+      await q.reload()
+      assert.equal(await q.locator('.rivals span').count(), 2)
+      await q.tap('.chooseSlot')
+      await q.tap('[data-skill="7"]')
+      await q.tap('#status button')
+      await q.waitForSelector('.take')
+      await q.tap('.p7')
+      assert.equal(await q.locator('dialog[open] .gold').count(), 2)
+      await q.locator('dialog[open] .gold').first().tap()
+      await q.waitForSelector('.s0 .draw:enabled')
+      assert.match(await q.textContent('.center'), /54枚/)
+      assert(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      await q.tap('.s0 .draw:enabled')
+      await q.tap('.s0 .draw:enabled')
+      await q.waitForSelector('.s0 .river span')
+      await q.close()
+      console.log('controls verified', width)
+    }
+  } finally {
+    await browser.close()
+  }
+})()

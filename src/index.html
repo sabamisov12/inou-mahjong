@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="一人一異能。対局前に選んだ力を、いつ使うか。CPUと遊ぶ三人打ち・四人打ち日本麻雀。"
+    />
+    <title>異能麻雀</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <i></i><b>異能麻雀</b><span></span><button id="sound" aria-label="効果音"></button>
+      <button id="history">能力履歴</button><button id="help">遊び方・役</button>
+      <button id="reset">対局設定</button>
+    </header>
+    <main>
+      <div id="scorebar" aria-label="対局情報"></div>
+      <section><div id="table"></div></section>
+      <aside>
+        <div id="mode"></div>
+        <div id="guide" aria-label="待ち牌ガイド"></div>
+        <div id="powers"></div>
+        <div id="status"></div>
+      </aside>
+    </main>
+    <dialog></dialog>
+    <dialog id="effects" aria-label="能力の効果"></dialog>
+    <dialog id="book" aria-label="麻雀手帖"></dialog>
+    <dialog id="selectAbility" aria-label="異能を選ぶ"></dialog>
+    <script src="game.js"></script>
+  </body>
+</html>

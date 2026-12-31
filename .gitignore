@@ -1,0 +1,7 @@
+node_modules/
+dist/
+offline/
+.cache/
+*.log
+.env*
+.DS_Store
