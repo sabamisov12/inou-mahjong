@@ -31,7 +31,7 @@ assert.deepEqual(win(0, null), [32200, -16100, -16100])
 assert.deepEqual(win(1, null), [-16100, 24200, -8100])
 assert.deepEqual(win(0, 'z7-'), [48300, 0, -48300])
 assert.deepEqual(win(2, 'z7+'), [-32300, 0, 32300])
-profiles = loadProfiles()
+profiles = drawProfiles(loadProfiles())
 assert.equal(profiles.length, 2)
 assert.equal(new Set(assign(profiles)).size, 3)
 table.size = 4

@@ -13,7 +13,7 @@ export const styles = [
 ]
 export const profileKey = () => (table.sanma ? 'ino.cpu.sanma' : 'ino.cpu.yonma')
 export const defaults = () =>
-  [0, 1, 2].slice(0, table.size - 1).map((style) => ({ style, level: 1, ability: -2 }))
+  Array.from({ length: table.size - 1 }, () => ({ style: -1, level: 1, ability: -2 }))
 export function loadProfiles() {
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey()))

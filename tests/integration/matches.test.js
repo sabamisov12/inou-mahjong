@@ -3,7 +3,7 @@ let totalEvents = 0
 for (table.size of [4, 3]) {
   for (enabled of [true, false]) {
     for (mode of [0, 1, 2]) {
-      profiles = loadProfiles()
+      profiles = drawProfiles(loadProfiles())
       profiles[-1] = { style: 4, level: 1 }
       cpu = enabled ? Array.from({ length: table.size }, (_, i) => (mode * 3 + i) % 8) : null
       const rules = gameRules(

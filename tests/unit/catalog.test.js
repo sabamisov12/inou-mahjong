@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { branches } from '../../src/ui/selection.js'
 import { playerPowers, cpuPowers, sharedIds, titles, details } from '../../src/abilities/catalog.js'
-import { styles, assign } from '../../src/cpu/profiles.js'
+import table from '../../src/mahjong/table.cjs'
+import { styles, assign, drawProfiles, loadProfiles, defaults } from '../../src/cpu/profiles.js'
 assert.equal(playerPowers.length, 8)
 assert.equal(cpuPowers, playerPowers)
 assert.deepEqual(
@@ -19,7 +20,6 @@ for (let i = 0; i < styles.length; i++) {
   assert(ids.every((x) => sharedIds.includes(x)))
 }
 console.log('8 shared abilities, 24 stages, CPU draws OK')
-import { drawProfiles, loadProfiles, defaults } from '../../src/cpu/profiles.js'
 const mixed = [
   { level: -1, style: -1, ability: -2 },
   { level: 2, style: -1, ability: 3 },
@@ -56,10 +56,27 @@ for (const style of styles.keys()) {
   assert(styles[style].pool.includes(ids[0]))
   assert.equal(new Set(ids).size, 3)
 }
+// 初期設定では中級を維持し、打ち方を決めてから各席の候補内で異能を抽選する。
+global.localStorage = { getItem: () => null }
+for (table.size of [3, 4]) {
+  const settings = loadProfiles()
+  assert.deepEqual(settings, Array(table.size - 1).fill({ level: 1, style: -1, ability: -2 }))
+  let seat = 0
+  const drawn = drawProfiles(settings, () => seat++ / styles.length)
+  const ids = assign(drawn).slice(1)
+  assert.equal(new Set(ids).size, table.size - 1)
+  drawn.forEach((profile, i) => {
+    assert.equal(profile.level, 1)
+    assert.equal(profile.style, i)
+    assert(styles[i].pool.includes(ids[i]))
+  })
+  assert.deepEqual(settings, defaults())
+}
+const fixed = [{ level: 1, style: 0, ability: 2 }]
 assert.deepEqual(
-  drawProfiles(defaults(), () => {
+  drawProfiles(fixed, () => {
     throw Error('unexpected draw')
   }),
-  defaults(),
+  fixed,
 )
-console.log('Random, fixed and mixed CPU preferences OK')
+console.log('Default, random, fixed and mixed CPU preferences OK')
